@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Catálogo Interactivo con Login/Registro</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<!-- ✅ Paso 1: Script oficial de Google Maps -->
+<script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyD28MYISEZGkCh1tnTe4NrYC4fpcjnICmA&libraries=geometry"></script>
+
+<style>
+:root{--accent:#007bff;--green-effect:rgba(0,200,0,0.28);}
+*{box-sizing:border-box;}
+body{margin:0;padding:0;font-family:Arial,sans-serif;}
+button{cursor:pointer;}
+#login-section{display:flex;justify-content:center;align-items:center;height:100vh;padding:20px;}
+#login-box{background:white;padding:25px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.12);width:350px;}
+#login-box h2{text-align:center;margin-bottom:18px;}
+#login-box input{width:100%;margin-bottom:10px;padding:10px;border-radius:6px;border:1px solid #ccc;font-size:15px;}
+#login-box button{width:100%;background:var(--accent);color:white;padding:10px;border:none;border-radius:6px;margin-top:6px;}
+#login-box button:hover{background:#0056b3;}
+#login-box .toggle-login{margin-top:12px;text-align:center;cursor:pointer;color:var(--accent);text-decoration:underline;font-size:14px;}
+body.logged #login-section{display:none;}
+body.logged #main-section{display:flex;gap:20px;padding:20px;}
+#main{flex:3;min-width:0;padding:0 10px;}
+#sidebar{flex:1;background:white;padding:15px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.08);position:sticky;top:20px;max-height:90vh;overflow-y:auto;transition:transform 0.3s;}
+#busqueda,#categoria-filtro{display:block;margin:10px auto;padding:12px;font-size:16px;border-radius:8px;border:1px solid #ccc;width:92%;}
+.producto{background:white;margin:10px;padding:15px;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,0.08);}
+.producto h3{margin:0 0 10px;}
+.producto button{background:var(--accent);color:white;border:none;padding:8px 12px;border-radius:6px;}
+#carrito-lista li{margin-bottom:8px;}
+.costo{color:green;}
+.error{color:red;}
+</style>
+</head>
+
+<body>
+<section id="login-section">
+  <div id="login-box">
+    <h2>Iniciar Sesión</h2>
+    <input type="text" id="usuario" placeholder="Usuario">
+    <input type="password" id="password" placeholder="Contraseña">
+    <button id="login-btn">Ingresar</button>
+    <div class="toggle-login">¿No tenés cuenta? Registrate</div>
+  </div>
+</section>
+
+<section id="main-section" style="display:none;">
+  <div id="main">
+    <input type="text" id="busqueda" placeholder="Buscar producto...">
+    <select id="categoria-filtro">
+      <option value="">Todas las categorías</option>
+      <option value="Bebidas">Bebidas</option>
+      <option value="Snacks">Snacks</option>
+    </select>
+    <div id="productos"></div>
+  </div>
+
+  <aside id="sidebar">
+    <h3>🛒 Carrito</h3>
+    <ul id="carrito-lista"></ul>
+    <hr>
+    <h3>🚚 Envío</h3>
+    <input type="text" id="direccion" placeholder="Tu dirección">
+    <select id="localidad">
+      <option value="">Seleccionar localidad</option>
+      <option value="Azul">Azul</option>
+      <option value="Otra">Otra...</option>
+    </select>
+    <input type="text" id="otra-localidad" placeholder="Otra localidad" style="display:none;">
+    <div id="envio-info" style="display:none;margin-top:10px;">
+      <p id="distancia-envio"></p>
+      <p id="costo-envio"></p>
+    </div>
+  </aside>
+</section>
+
+<script>
+const LOCAL_ADDRESS = "Azul, Buenos Aires, Argentina";
+let costoEnvio = 0;
+let carrito = [];
+
+// simulación productos
+const productos = [
+  {nombre:"Coca-Cola", categoria:"Bebidas", precio:1500},
+  {nombre:"Pepsi", categoria:"Bebidas", precio:1300},
+  {nombre:"Papas Lays", categoria:"Snacks", precio:2000},
+  {nombre:"Doritos", categoria:"Snacks", precio:1800}
+];
+
+// mostrar productos
+const contenedor = document.getElementById("productos");
+productos.forEach(p=>{
+  const div=document.createElement("div");
+  div.className="producto";
+  div.innerHTML=`<h3>${p.nombre}</h3><p>$${p.precio}</p><button onclick='agregar("${p.nombre}",${p.precio})'>Agregar</button>`;
+  contenedor.appendChild(div);
+});
+
+function agregar(nombre,precio){
+  carrito.push({nombre,precio});
+  renderCarrito();
+}
+
+function renderCarrito(){
+  const ul=document.getElementById("carrito-lista");
+  ul.innerHTML="";
+  let total=0;
+  carrito.forEach(p=>{
+    const li=document.createElement("li");
+    li.textContent=`${p.nombre} - $${p.precio}`;
+    ul.appendChild(li);
+    total+=p.precio;
+  });
+  const liTotal=document.createElement("li");
+  liTotal.innerHTML=`<strong>Total productos: $${total}</strong><br><strong>Envío: $${costoEnvio.toFixed(2)}</strong><br><strong>Total final: $${(total+costoEnvio).toFixed(2)}</strong>`;
+  ul.appendChild(liTotal);
+}
+
+const direccionInput = document.getElementById("direccion");
+const localidadSelect = document.getElementById("localidad");
+const localidadOtraInput = document.getElementById("otra-localidad");
+const envioInfoDiv = document.getElementById("envio-info");
+const distanciaEnvioP = document.getElementById("distancia-envio");
+const costoEnvioP = document.getElementById("costo-envio");
+
+localidadSelect.addEventListener("change",()=>{
+  if(localidadSelect.value==="Otra") localidadOtraInput.style.display="block";
+  else localidadOtraInput.style.display="none";
+  calcularCostoEnvio();
+});
+direccionInput.addEventListener("input",calcularCostoEnvio);
+localidadOtraInput.addEventListener("input",calcularCostoEnvio);
+
+// ✅ función que usa la API oficial (sin CORS)
+function calcularCostoEnvio(){
+  const direccion = direccionInput.value.trim();
+  const localidad = localidadSelect.value==="Otra"?localidadOtraInput.value.trim():localidadSelect.value;
+  if(!direccion || !localidad){
+    envioInfoDiv.style.display='none';
+    costoEnvio=0;
+    renderCarrito();
+    return;
+  }
+
+  const destino = `${direccion}, ${localidad}, Provincia de Buenos Aires, Argentina`;
+  envioInfoDiv.style.display='block';
+  distanciaEnvioP.textContent='Calculando distancia...';
+  costoEnvioP.textContent='Cargando...';
+
+  const directionsService = new google.maps.DirectionsService();
+
+  directionsService.route({
+    origin: LOCAL_ADDRESS,
+    destination: destino,
+    travelMode: google.maps.TravelMode.DRIVING
+  }, (result, status)=>{
+    if(status==="OK"){
+      const distancia = result.routes[0].legs[0].distance;
+      const distanciaKm = distancia.value / 1000;
+      costoEnvio = 100 + (distanciaKm * 10);
+
+      distanciaEnvioP.textContent = `Distancia: ${distancia.text}`;
+      costoEnvioP.textContent = `Costo de envío: $${costoEnvio.toFixed(2)}`;
+      costoEnvioP.className='costo';
+    } else {
+      distanciaEnvioP.textContent='Error al calcular distancia';
+      costoEnvioP.textContent='Costo de envío: $0';
+      costoEnvioP.className='error';
+      costoEnvio=0;
+    }
+    renderCarrito();
+  });
+}
+</script>
+</body>
+</html>
